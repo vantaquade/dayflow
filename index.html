@@ -24,6 +24,9 @@ label>.f{display:block;margin-top:8px}
 button,.f{transition:transform .15s ease-out,background-color .15s ease-out}
 button:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){button,.f{transition:none}}
+.g{min-height:44px;white-space:nowrap;border:1px solid rgba(251,250,247,.2);border-radius:999px;background:rgba(251,250,247,.06);color:#FBFAF7;font-size:13px;font-weight:600;padding:0 4px}
+button.g{color:#FBFAF7}
+.x{flex:none;width:40px;height:40px;border:0;border-radius:999px;background:#FBFAF7;font-size:18px;line-height:1;padding:0;box-shadow:0 1px 3px rgba(47,46,43,.1)}
 .h{margin:0;font-size:16px;font-weight:600}
 </style></head><body><div id="app"></div><template id="tpl">
 
@@ -55,18 +58,20 @@ button:active{transform:scale(.98)}
           <div style="font-size: 13px; color: #C9C5BD; margin-bottom: 16px">{{ heroMeta }}</div>
           <sc-if value="{{ hasHero }}" hint-placeholder-val="{{ true }}">
             <button class="p" onClick="{{ completeHero }}" style="background: #FBFAF7; color: #2F2E2B">Mark as complete</button>
-            <div style="display: flex; justify-content: center; gap: 24px"><sc-if value="{{ heroCanSchedule }}"><button class="t" onClick="{{ scheduleHero }}" style="color: #C9C5BD">Schedule</button></sc-if><button class="t" onClick="{{ adjustHero }}" style="color: #C9C5BD">Adjust</button><button class="t" onClick="{{ skip }}" style="color: #C9C5BD">Skip for now</button></div>
+            <div style="display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; margin-bottom: 8px"><sc-if value="{{ heroCanSchedule }}"><button class="g" onClick="{{ scheduleHero }}">Schedule</button></sc-if><button class="g" onClick="{{ adjustHero }}">Adjust</button><button class="g" onClick="{{ skip }}">Skip for now</button></div>
           </sc-if>
         </div>
       </sc-if>
 
       <sc-if value="{{ showTimeline }}" hint-placeholder-val="{{ true }}">
-        <div class="card">
+        <div class="card" style="padding: 20px 16px">
           <div style="display: flex; justify-content: space-between; align-items: center"><div><h2 class="h">Timeline</h2><div class="m">{{ timelineSub }}</div></div><button class="t" onClick="{{ addNew }}">+ Add</button></div>
-          <sc-for list="{{ slots }}" as="x" hint-placeholder-count="2">
-            <div style="display: flex; align-items: center; gap: 8px; border-top: 1px solid #ECE9E2; padding: 8px 0">
-              <div style="width: 64px; flex: none; font-size: 12px; font-weight: 600">{{ x.time }}</div>
-              <button onClick="{{ x.edit }}" style="flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; text-align: left; padding: 0"><div style="font-size: 14px; font-weight: 600">{{ x.title }}</div><div class="m">{{ x.meta }}</div></button>
+          <sc-for list="{{ slots }}" as="x">
+            <div style="display: flex; align-items: center; gap: 4px; border-top: 1px solid #ECE9E2; padding: 8px 0">
+              <div style="width: 60px; flex: none; font-size: 12px; font-weight: 600">{{ x.time }}</div>
+              <button onClick="{{ x.check }}" disabled="{{ x.off }}" aria-label="Toggle complete" style="width: 36px; height: 48px; flex: none; border: 0; background: transparent; padding: 0 6px"><span style="display: block; box-sizing: border-box; width: 24px; height: 24px; border-radius: 999px; border: 1.5px solid {{ x.ring }}; background: {{ x.fill }}; color: #FBFAF7; font-size: 13px; line-height: 20px">{{ x.mark }}</span></button>
+              <button onClick="{{ x.edit }}" style="flex: 1; min-width: 0; min-height: 48px; border: 0; background: transparent; text-align: left; padding: 0 0 0 4px"><div style="font-size: 14px; font-weight: 600; color: {{ x.color }}; text-decoration: {{ x.deco }}">{{ x.title }}</div><div class="m">{{ x.meta }}</div></button>
+              <button class="t" onClick="{{ x.remove }}" aria-label="Remove from timeline" style="width: 36px; flex: none; padding: 0; margin-right: -8px">×</button>
             </div>
           </sc-for>
           <sc-if value="{{ noSlots }}" hint-placeholder-val="{{ false }}"><div class="m" style="border-top: 1px solid #ECE9E2; padding: 12px 0">Nothing scheduled yet. Tap Schedule on an action below.</div></sc-if>
@@ -96,9 +101,9 @@ button:active{transform:scale(.98)}
                 <div style="padding-right: 4px">
                   <sc-for list="{{ n.steps }}" as="p">
                     <div style="display: flex; align-items: center; border-top: 1px solid #ECE9E2">
-                      <div style="flex: 1; min-width: 0; font-size: 14px; padding: 10px 0"><strong>{{ p.title }}</strong><div class="m">{{ p.meta }}</div></div>
-                      <button class="t" style="width: 40px; padding: 0" onClick="{{ p.up }}" aria-label="Move step up">↑</button>
-                      <button class="t" style="width: 40px; padding: 0" onClick="{{ p.down }}" aria-label="Move step down">↓</button>
+                      <button onClick="{{ p.open }}" style="flex: 1; min-width: 0; min-height: 56px; border: 0; background: transparent; text-align: left; font-size: 14px; padding: 10px 0"><strong>{{ p.title }}</strong><div class="m">{{ p.meta }}</div></button>
+                      <button class="t" style="width: 40px; padding: 0; opacity: {{ p.upFade }}" disabled="{{ p.noUp }}" onClick="{{ p.up }}" aria-label="Move step up">↑</button>
+                      <button class="t" style="width: 40px; padding: 0; opacity: {{ p.downFade }}" disabled="{{ p.noDown }}" onClick="{{ p.down }}" aria-label="Move step down">↓</button>
                       <button class="t" style="width: 40px; padding: 0" onClick="{{ p.remove }}" aria-label="Remove step">×</button>
                     </div>
                   </sc-for>
@@ -191,30 +196,33 @@ button:active{transform:scale(.98)}
 
   <sc-if value="{{ editing }}">
     <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(47,46,43,.4)">
-      <div role="dialog" aria-label="Edit routine" style="max-height: 92%; display: flex; flex-direction: column; background: #FBFAF7; border-radius: 28px 28px 0 0">
-        <div style="flex: none; display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 8px 24px"><div style="font-size: 20px; font-weight: 700">Edit routine</div><button class="s" onClick="{{ closeRoutine }}" aria-label="Close" style="width: 48px; padding: 0">×</button></div>
-        <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 16px">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px">
-            <button class="s" style="flex: none; white-space: nowrap; opacity: {{ olderFade }}" onClick="{{ older }}" disabled="{{ noOlder }}">‹ Older</button>
-            <div class="m" style="text-align: center">{{ versionText }}</div>
-            <button class="s" style="flex: none; white-space: nowrap; opacity: {{ newerFade }}" onClick="{{ newer }}" disabled="{{ noNewer }}">Newer ›</button>
+      <div role="dialog" aria-label="Edit routine" style="height: 94%; display: flex; flex-direction: column; background: #F2F0EB; border-radius: 28px 28px 0 0; overflow: hidden">
+        <div style="flex: none; display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 8px 24px"><div style="font-size: 22px; font-weight: 700; letter-spacing: -0.025em">Edit routine</div><button class="x" onClick="{{ closeRoutine }}" aria-label="Close">×</button></div>
+        <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+          <div style="flex: none; display: flex; align-items: center; gap: 8px; padding: 4px; background: #E4E0D8; border-radius: 999px">
+            <button class="x" style="opacity: {{ olderFade }}" onClick="{{ older }}" disabled="{{ noOlder }}" aria-label="Older version">‹</button>
+            <div class="m" style="flex: 1; text-align: center">{{ versionText }}</div>
+            <button class="x" style="opacity: {{ newerFade }}" onClick="{{ newer }}" disabled="{{ noNewer }}" aria-label="Newer version">›</button>
           </div>
-          <label style="font-size: 14px; font-weight: 600">Name<input class="f" value="{{ rName }}" onInput="{{ setRName }}"></label>
-          <div style="font-size: 14px; font-weight: 600; margin: 16px 0 4px">Steps</div>
+          <div class="card" style="flex: none; padding: 16px"><label class="e">Name<input class="f" value="{{ rName }}" onInput="{{ setRName }}" style="text-transform: none; letter-spacing: 0; font-weight: 600"></label></div>
+          <div class="e" style="margin: 8px 8px 0">Steps</div>
           <sc-for list="{{ rSteps }}" as="p">
-            <div style="border-top: 1px solid #ECE9E2; padding: 10px 0">
-              <input class="f" aria-label="Step name" placeholder="Step name" value="{{ p.title }}" onInput="{{ p.setTitle }}">
-              <div style="display: flex; align-items: center; margin-top: 8px">
-                <select class="f" aria-label="Duration" value="{{ p.mins }}" onChange="{{ p.setMins }}" style="width: auto; flex: 1"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1.5 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option></select>
-                <button class="t" style="width: 40px; padding: 0" onClick="{{ p.up }}" aria-label="Move step up">↑</button>
-                <button class="t" style="width: 40px; padding: 0" onClick="{{ p.down }}" aria-label="Move step down">↓</button>
-                <button class="t" style="width: 40px; padding: 0" onClick="{{ p.remove }}" aria-label="Remove step">×</button>
+            <div class="card" style="flex: none; padding: 12px">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #2F2E2B; color: #FBFAF7; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{ p.num }}</span>
+                <input class="f" aria-label="Step name" placeholder="Step name" value="{{ p.title }}" onInput="{{ p.setTitle }}" style="flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border-color: transparent; background: #F2F0EB">
+              </div>
+              <div style="display: flex; align-items: center; gap: 4px; margin-top: 8px; padding-left: 38px">
+                <select class="f" aria-label="Duration" value="{{ p.mins }}" onChange="{{ p.setMins }}" style="width: 108px; min-height: 40px; padding: 0 10px; font-size: 14px; border-color: #DDD9D1; border-radius: 999px; margin-right: auto"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1.5 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option></select>
+                <button class="x" style="opacity: {{ p.upFade }}" disabled="{{ p.noUp }}" onClick="{{ p.up }}" aria-label="Move step up">↑</button>
+                <button class="x" style="opacity: {{ p.downFade }}" disabled="{{ p.noDown }}" onClick="{{ p.down }}" aria-label="Move step down">↓</button>
+                <button class="x" onClick="{{ p.remove }}" aria-label="Remove step">×</button>
               </div>
             </div>
           </sc-for>
-          <button class="s" onClick="{{ addRStep }}" style="width: 100%">+ Add step</button>
-          <sc-if value="{{ hasToast }}"><div role="alert" class="m" style="margin-top: 8px">{{ toast }}</div></sc-if>
-        </div><div style="flex: none; display: flex; flex-direction: column; padding: 12px 24px 20px; border-top: 1px solid #DDD9D1"><button class="p" onClick="{{ saveRoutine }}">Save routine</button></div>
+          <button class="s" onClick="{{ addRStep }}" style="flex: none; width: 100%; background: transparent; border: 1px dashed #85817A">+ Add step</button>
+        </div>
+        <div style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 20px 20px; background: #FBFAF7; box-shadow: 0 -8px 24px rgba(47,46,43,.06)"><sc-if value="{{ hasToast }}"><div role="alert" class="m">{{ toast }}</div></sc-if><button class="p" onClick="{{ saveRoutine }}">Save routine</button></div>
       </div>
     </div>
   </sc-if>
@@ -261,13 +269,14 @@ button:active{transform:scale(.98)}
               <label class="m">Finish before (optional)<input type="time" class="f" value="{{ dBefore }}" onChange="{{ setBefore }}"></label>
             </sc-if>
             <sc-if value="{{ isEdit }}" hint-placeholder-val="{{ true }}">
+              <sc-if value="{{ onTimeline }}"><button class="s" onClick="{{ unschedule }}">Remove from timeline</button></sc-if>
               <button class="s" onClick="{{ asRoutine }}">Save as routine</button>
               <button class="t" onClick="{{ asIntention }}">Break down as intention</button>
               <button class="t" onClick="{{ remove }}" style="color: #A23E31">Delete action</button>
             </sc-if>
           </div>
         </div>
-        <div style="flex: none; display: flex; flex-direction: column; padding: 12px 24px 20px; border-top: 1px solid #ECE9E2"><button class="p" onClick="{{ saveSheet }}">{{ sheetSave }}</button></div>
+        <div style="flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 24px 20px; border-top: 1px solid #ECE9E2"><sc-if value="{{ hasToast }}"><div role="alert" class="m">{{ toast }}</div></sc-if><button class="p" onClick="{{ saveSheet }}">{{ sheetSave }}</button></div>
       </div>
     </div>
   </sc-if>
@@ -609,7 +618,11 @@ class Component extends DCLogic {
   newDay() {
     const day = new Date().toDateString();
     if (this.state.day === day) return this.setState({});
-    this.setState({ day, skipped: [], tasks: this.state.tasks.map((t) => Object.assign({}, t, { at: '', place: t.done ? 'Saved' : t.place })) });
+    this.setState({ day, skipped: [], tasks: this.state.tasks.map((t) => {
+      const next = Object.assign({}, t, t.auto ? this.unslot() : {}, { place: t.done || t.status === 'Cancelled' ? 'Saved' : t.place });
+      if (next.kind === 'Fixed' && t.status !== 'Cancelled') next.status = 'Scheduled';
+      return next;
+    }) });
   }
   componentDidMount() {
     this.newDay();
@@ -620,7 +633,8 @@ class Component extends DCLogic {
     const step = (t) => ({ title: t.title, mins: t.mins, imp: t.imp, taskId: t.id });
     const intents = (s.intents || []).map((n) => typeof n !== 'string' ? n : { name: n, steps: n === s.intent ? (s.stepIds || []).map((id) => s.tasks.find((t) => t.id === id)).filter(Boolean).map(step) : [] });
     const routines = (s.routines || []).map((r) => r.versions ? r : { name: r.name, steps: [], versions: [{ at: 'Original', name: r.name, steps: [] }], v: 0 });
-    return Object.assign({}, s, { intents, routines, skipped: s.skipped || [], focus: null });
+    const tasks = (s.tasks || []).map((t) => t.at ? Object.assign({}, t, this.slot(Number(t.at), t.mins), { kind: 'Fixed', status: 'Scheduled', auto: true, at: '' }) : t.kind === 'Fixed' && !t.status ? Object.assign({}, t, { status: 'Scheduled' }) : t);
+    return Object.assign({}, s, { tasks, intents, routines, skipped: s.skipped || [], focus: null });
   }
   stamp() { return new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
   plain(steps) { return steps.map((p) => ({ title: p.title, mins: Number(p.mins), imp: p.imp || 'Should' })); }
@@ -632,15 +646,20 @@ class Component extends DCLogic {
   }
   newRoutine(name, steps) { return { name, steps, versions: [{ at: this.stamp(), name, steps }], v: 0 }; }
   setIntent(name, change) { this.setState({ intents: this.state.intents.map((n) => n.name === name ? Object.assign({}, n, change) : n) }); }
-  moveStep(n, i, by) {
-    const j = i + by;
-    if (j < 0 || j >= n.steps.length) return;
+  moveStep(n, i, j) {
     const steps = n.steps.slice(); [steps[i], steps[j]] = [steps[j], steps[i]];
     const ids = steps.map((p) => p.taskId), tasks = this.state.tasks;
     const ordered = ids.map((id) => tasks.find((t) => t.id === id)).filter(Boolean);
     let k = 0;
     this.setState({ tasks: tasks.map((t) => ids.includes(t.id) ? ordered[k++] : t) });
     this.setIntent(n.name, { steps });
+  }
+  arranged(n) {
+    return n.steps.map((p, i) => {
+      const t = this.state.tasks.find((x) => x.id === p.taskId);
+      const at = t && t.place === 'Today' && t.kind === 'Fixed' && t.status !== 'Cancelled' ? this.toMin(t.start) : null;
+      return { p, i, t, at };
+    }).sort((a, b) => (a.at === null ? 1e4 : a.at) - (b.at === null ? 1e4 : b.at) || a.i - b.i);
   }
   addRoutine(r) {
     const s = this.state, old = s.intents.find((n) => n.name === r.name);
@@ -658,19 +677,28 @@ class Component extends DCLogic {
     this.setState({ tasks, nextId: id, openIntent: r.name, intents: [{ name: r.name, steps }].concat(s.intents.filter((n) => n.name !== r.name)) });
     this.say('Added to today and recent intentions.');
   }
+  hm(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  slot(at, mins) { const a = Math.min(at, 1438); return { start: this.hm(a), end: this.hm(Math.min(a + mins, 1439)) }; }
+  unslot() { return { kind: 'Flexible', status: '', auto: false, at: '' }; }
+  nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   nextFree(task) {
-    const d = new Date();
-    let at = d.getHours() * 60 + d.getMinutes();
-    this.state.tasks.filter((t) => t.id !== task.id && t.place === 'Today' && !t.done && (t.kind === 'Fixed' || t.at))
-      .map((t) => t.kind === 'Fixed' ? [this.toMin(t.start), this.toMin(t.end)] : [Number(t.at), Number(t.at) + t.mins])
+    let at = this.nowMin();
+    this.state.tasks.filter((t) => t.id !== task.id && t.place === 'Today' && !t.done && t.kind === 'Fixed' && t.status !== 'Cancelled')
+      .map((t) => [this.toMin(t.start), this.toMin(t.end)])
       .sort((a, b) => a[0] - b[0])
       .forEach((b) => { if (at < b[1] && at + task.mins > b[0]) at = b[1]; });
-    return at;
+    return Math.min(at, 1438);
   }
   schedule(t) {
-    const at = this.nextFree(t);
-    this.patch(t.id, { at: String(at) });
-    this.say('Added to timeline at ' + this.fmt(at) + '.');
+    const before = this.state.tasks, at = this.nextFree(t);
+    this.patch(t.id, Object.assign(this.slot(at, t.mins), { kind: 'Fixed', status: 'Scheduled', auto: true }));
+    this.say('Added to timeline at ' + this.fmt(at) + '.', before);
+  }
+  unschedule(t) {
+    const before = this.state.tasks;
+    this.patch(t.id, this.unslot());
+    this.setState({ sheet: null });
+    this.say('Removed from timeline.', before);
   }
   toMin(t) { const p = t.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
   fmt(m) { const h = Math.floor(m / 60) % 24; return ((h % 12) || 12) + ':' + String(m % 60).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
@@ -680,13 +708,34 @@ class Component extends DCLogic {
     const draft = task ? Object.assign({}, task) : { title: '', mins: 30, imp: 'Must', place: 'Today', when: 'Anytime', kind: 'Flexible', start: '09:00', end: '10:00', before: '', at: '', done: false };
     this.setState({ sheet: mode, draft, toast: '' });
   }
-  edit(key, value) { this.setState({ draft: Object.assign({}, this.state.draft, { [key]: value }) }); }
+  edit(key, value) {
+    const d = Object.assign({}, this.state.draft, { [key]: value });
+    if (key === 'kind' && value === 'Fixed' && this.state.draft.kind !== 'Fixed') Object.assign(d, this.slot(this.nextFree(d), d.mins), { status: 'Scheduled' });
+    if (key === 'kind' && value === 'Flexible') Object.assign(d, this.unslot());
+    if (d.kind === 'Fixed' && (key === 'mins' || key === 'start') && d.start) Object.assign(d, this.slot(this.toMin(d.start), d.mins), { start: d.start });
+    if (key === 'end' && d.start && value && this.toMin(value) > this.toMin(d.start)) d.mins = this.toMin(value) - this.toMin(d.start);
+    this.setState({ draft: d, toast: '' });
+  }
   save() {
-    const s = this.state, d = s.draft, mode = s.sheet;
+    const s = this.state, d = Object.assign({}, s.draft), mode = s.sheet, link = d.link;
+    delete d.link;
     if (!d.title.trim()) return this.say('Name the action first.');
     if (d.kind === 'Fixed' && this.toMin(d.end) <= this.toMin(d.start)) return this.say('End time must be after start.');
-    if (mode === 'edit') { this.patch(d.id, d); this.setState({ sheet: null }); return this.say('Changes saved.'); }
+    if (d.kind === 'Fixed') d.status = d.status || 'Scheduled';
+    if (mode === 'edit') {
+      const prev = s.tasks.find((t) => t.id === d.id) || {};
+      if (d.status === 'Ended early' && prev.status !== 'Ended early') {
+        d.done = true;
+        const now = this.nowMin();
+        if (now > this.toMin(d.start) && now < this.toMin(d.end)) d.end = this.hm(now);
+      } else if (prev.status === 'Ended early' && d.status !== 'Ended early') d.done = false;
+      if (d.status === 'Cancelled') d.done = false;
+      this.patch(d.id, d);
+      this.setState({ sheet: null, intents: s.intents.map((n) => Object.assign({}, n, { steps: n.steps.map((p) => p.taskId === d.id ? { title: d.title, mins: d.mins, imp: d.imp, taskId: d.id } : p) })) });
+      return this.say('Changes saved.');
+    }
     const task = Object.assign({}, d, { id: s.nextId });
+    if (link) this.setIntent(link.name, { steps: s.intents.find((n) => n.name === link.name).steps.map((p, i) => i === link.i ? { title: d.title, mins: d.mins, imp: d.imp, taskId: task.id } : p) });
     if (mode === 'step') this.setIntent(s.openIntent, { steps: s.intents.find((n) => n.name === s.openIntent).steps.concat({ title: d.title, mins: d.mins, imp: d.imp, taskId: task.id }) });
     this.setState({ tasks: s.tasks.concat(task), nextId: s.nextId + 1, sheet: null });
     this.say(mode === 'step' ? 'Step added.' : 'Added to ' + d.place.toLowerCase() + '.');
@@ -694,10 +743,10 @@ class Component extends DCLogic {
   chips(options, current, pick) {
     return options.map((o) => { const on = o[0] === current; return { label: o[1], on, bg: on ? '#2F2E2B' : '#FBFAF7', fg: on ? '#FBFAF7' : '#2F2E2B', pick: () => pick(o[0]) }; });
   }
-  dur(m) { return m < 60 ? m + ' min' : (m / 60) + ' h'; }
+  dur(m) { return m < 60 ? m + ' min' : m % 30 === 0 ? (m / 60) + ' h' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
   move(t) {
     const before = this.state.tasks, toBacklog = t.place === 'Today';
-    this.patch(t.id, { place: toBacklog ? 'Backlog' : 'Today', at: '' });
+    this.patch(t.id, Object.assign({ place: toBacklog ? 'Backlog' : 'Today' }, t.auto ? this.unslot() : {}));
     this.say(toBacklog ? 'Moved to backlog.' : 'Moved to unscheduled actions.', before);
   }
   complete(t) {
@@ -741,7 +790,7 @@ class Component extends DCLogic {
       canSchedule: !!canSchedule, schedule: () => this.schedule(t),
       down: (e) => this.swipeStart(t, e), drag: (e) => this.swipeMove(e), up: (e) => this.swipeEnd(t, e),
       cancel: () => { this.from = null; this.setState({ swipe: null }); },
-      check: () => { if (this.swiped) return; if (t.done) this.patch(t.id, { done: false }); else this.complete(t); },
+      check: () => { if (this.swiped) return; if (t.done) this.patch(t.id, { done: false, status: t.kind === 'Fixed' ? 'Scheduled' : '' }); else this.complete(t); },
       edit: () => { if (!this.swiped) this.openSheet('edit', t); }
     };
   }
@@ -763,7 +812,7 @@ class Component extends DCLogic {
       versionText: 'Version ' + (d.v + 1) + ' of ' + r.versions.length + ' · ' + r.versions[d.v].at,
       noOlder: first, noNewer: last, olderFade: first ? '.35' : '1', newerFade: last ? '.35' : '1',
       older: () => load(d.v - 1), newer: () => load(d.v + 1),
-      rSteps: d.steps.map((p, i) => ({ title: p.title, mins: p.mins, setTitle: (e) => edit(i, { title: e.target.value }), setMins: (e) => edit(i, { mins: Number(e.target.value) }), up: () => swap(i, -1), down: () => swap(i, 1), remove: () => set({ steps: d.steps.filter((x, j) => j !== i) }) })),
+      rSteps: d.steps.map((p, i) => ({ num: i + 1, noUp: !i, noDown: i === d.steps.length - 1, upFade: i ? '1' : '.25', downFade: i === d.steps.length - 1 ? '.25' : '1', title: p.title, mins: p.mins, setTitle: (e) => edit(i, { title: e.target.value }), setMins: (e) => edit(i, { mins: Number(e.target.value) }), up: () => swap(i, -1), down: () => swap(i, 1), remove: () => set({ steps: d.steps.filter((x, j) => j !== i) }) })),
       addRStep: () => set({ steps: d.steps.concat({ title: '', mins: 15, imp: 'Should' }) }),
       closeRoutine: () => this.setState({ routineDraft: null, toast: '' }),
       saveRoutine: () => {
@@ -795,19 +844,24 @@ class Component extends DCLogic {
     const s = this.state;
     const isToday = s.tab === 'today', isPlan = s.tab === 'plan', isCapture = s.tab === 'capture', isReview = s.tab === 'review', isSettings = s.tab === 'settings';
     const today = s.tasks.filter((t) => t.place === 'Today');
-    const openToday = today.filter((t) => !t.done);
-    const rank = (t) => [s.skipped.indexOf(t.id), t.at ? 0 : 1, t.at ? Number(t.at) : 0];
-    const flex = openToday.filter((t) => t.kind === 'Flexible').sort((x, y) => { const a = rank(x), b = rank(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
-    const hero = flex[0];
+    const openToday = today.filter((t) => !t.done && t.status !== 'Cancelled');
+    const rank = (t) => [s.skipped.indexOf(t.id), t.kind === 'Fixed' ? 0 : 1, t.kind === 'Fixed' ? this.toMin(t.start) : 0];
+    const queue = openToday.slice().sort((x, y) => { const a = rank(x), b = rank(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+    const hero = queue[0];
+    const flex = queue.filter((t) => t.kind !== 'Fixed');
     const doneList = today.filter((t) => t.done);
+    const counted = today.filter((t) => t.status !== 'Cancelled');
     const backlog = s.tasks.filter((t) => t.place === 'Backlog' && !t.done);
-    const clockNow = new Date(), now = clockNow.getHours() * 60 + clockNow.getMinutes(), end = this.toMin(s.dayEnd);
-    const slots = openToday.filter((t) => t.kind === 'Fixed' || t.at).map((t) => {
-      const fixed = t.kind === 'Fixed';
-      const at = fixed ? this.toMin(t.start) : Number(t.at);
-      return { at, time: this.fmt(at), title: t.title, meta: fixed ? 'Fixed · until ' + this.fmt(this.toMin(t.end)) : this.dur(t.mins) + ' · Scheduled', edit: () => this.openSheet('edit', t) };
+    const clockNow = new Date(), end = this.toMin(s.dayEnd);
+    const slots = today.filter((t) => t.kind === 'Fixed' && (!t.done || t.status === 'Ended early')).map((t) => {
+      const at = this.toMin(t.start), off = t.status === 'Cancelled', past = off || t.done;
+      return { at, time: this.fmt(at), title: t.title, meta: (t.status || 'Scheduled') + (off ? '' : ' · to ' + this.fmt(this.toMin(t.end))),
+        color: past ? '#66625C' : '#2F2E2B', deco: off ? 'line-through' : 'none',
+        mark: t.done ? '✓' : '', ring: off ? '#DDD9D1' : t.done ? '#3F6B4F' : '#85817A', fill: t.done ? '#3F6B4F' : 'transparent', off,
+        check: () => { if (t.done) this.patch(t.id, { done: false, status: 'Scheduled' }); else this.complete(t); },
+        edit: () => this.openSheet('edit', t), remove: () => this.unschedule(t) };
     }).sort((x, y) => x.at - y.at);
-    const loose = flex.filter((t) => !t.at && (!isToday || t !== hero));
+    const loose = flex.filter((t) => !isToday || t !== hero);
     const unscheduled = () => {
       const g = this.group('Unscheduled actions', loose);
       g.rows = g.open ? loose.map((t) => this.row(t, true)) : [];
@@ -828,11 +882,10 @@ class Component extends DCLogic {
       { label: 'Importance', chips: this.chips([['Must', 'Must'], ['Should', 'Should'], ['Could', 'Could']], d.imp, set('imp')) },
       { label: 'Preferred time', chips: this.chips(['Anytime', 'Morning', 'Afternoon', 'Evening'].map((x) => [x, x]), d.when, set('when')) },
       { label: 'Placement', chips: this.chips([['Today', 'Today'], ['Backlog', 'Backlog']], d.place, set('place')) }
-    ] : [];
+    ].concat(s.sheet === 'edit' && d.kind === 'Fixed' ? [{ label: 'Commitment status', chips: this.chips(['Scheduled', 'Cancelled', 'Ended early', 'Delayed'].map((x) => [x, x]), d.status || 'Scheduled', set('status')) }] : []) : [];
     const q = s.query.toLowerCase();
     const reviews = s.reviews.filter((v) => (v.date + ' ' + v.note + ' ' + (v.completed || []).concat(v.left || []).map((t) => t.title).join(' ')).toLowerCase().includes(q))
       .map((v) => ({ date: v.date, done: v.done, note: v.note || v.outcome, view: () => this.setState({ detail: v.date }) }));
-    const unfinished = openToday.length;
     const today_ = clockNow.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     const go = (tab) => this.setState({ tab, toast: '' });
     const val = (k) => (e) => this.setState({ [k]: e.target.value });
@@ -843,9 +896,9 @@ class Component extends DCLogic {
       tabs: tabData.map((x) => { const on = s.tab === x[0]; return { label: x[1], icon: x[2], on, bg: on ? '#E4E0D8' : 'transparent', fg: on ? '#2F2E2B' : '#66625C', weight: on ? 600 : 500, pick: () => go(x[0]) }; }),
       hasSegs: isPlan || isReview,
       segs: (isPlan ? ['Schedule', 'Backlog', 'Routines'] : ['Reflect', 'History']).map((label) => { const key = isPlan ? 'planSeg' : 'reviewSeg'; const on = s[key] === label; return { label, on, bg: on ? '#FBFAF7' : 'transparent', pick: () => this.setState({ [key]: label }) }; }),
-      progress: doneList.length + ' of ' + today.length + ' done', pct: (today.length ? doneList.length / today.length * 100 : 0) + '%',
-      hasHero: !!hero, heroTitle: hero ? hero.title : 'All done for today.', heroMeta: hero ? this.dur(hero.mins) + ' · ' + hero.imp + ' do' + (hero.at ? ' · Scheduled ' + this.fmt(Number(hero.at)) : '') : 'Rest, or pick something from your backlog.',
-      heroCanSchedule: !!hero && !hero.at, scheduleHero: () => this.schedule(hero),
+      progress: doneList.length + ' of ' + counted.length + ' done', pct: (counted.length ? doneList.length / counted.length * 100 : 0) + '%',
+      hasHero: !!hero, heroTitle: hero ? hero.title : 'All done for today.', heroMeta: hero ? this.dur(hero.mins) + ' · ' + hero.imp + ' do' + (hero.kind === 'Fixed' ? ' · ' + (hero.status || 'Scheduled') + ' ' + this.fmt(this.toMin(hero.start)) : '') : 'Rest, or pick something from your backlog.',
+      heroCanSchedule: !!hero && hero.kind !== 'Fixed', scheduleHero: () => this.schedule(hero),
       completeHero: () => { const before = s.tasks; this.patch(hero.id, { done: true }); this.say('Nice. One step done.', before); },
       adjustHero: () => this.openSheet('edit', hero),
       skip: () => this.setState({ skipped: s.skipped.filter((id) => id !== hero.id).concat(hero.id) }),
@@ -867,17 +920,22 @@ class Component extends DCLogic {
           step: () => { this.setState({ openIntent: n.name }); this.openSheet('step'); },
           remove: () => this.setState({ intents: s.intents.filter((x) => x.name !== n.name) }),
           save: () => {
-            if (!r) { this.setState({ routines: s.routines.concat(this.newRoutine(n.name, this.plain(n.steps))) }); return this.say('Saved as routine.'); }
+            const ordered = this.arranged(n).map((x) => x.p);
+            if (!r) { this.setState({ routines: s.routines.concat(this.newRoutine(n.name, this.plain(ordered))) }); return this.say('Saved as routine.'); }
             if (!n.steps.length) return this.say('Already saved.');
-            this.setState({ routines: s.routines.map((x) => x === r ? this.version(r, r.name, this.plain(n.steps)) : x) });
+            this.setState({ routines: s.routines.map((x) => x === r ? this.version(r, r.name, this.plain(ordered)) : x) });
             this.say('Routine updated with these steps.');
           },
-          steps: n.steps.map((p, i) => {
-            const t = s.tasks.find((x) => x.id === p.taskId);
-            const where = !t || t.place === 'Saved' ? 'Not in today' : t.done ? '✓ Done' : t.place;
+          steps: this.arranged(n).map((x, k, all) => {
+            const p = x.p, i = x.i, t = x.t;
+            const where = !t || t.place === 'Saved' ? 'Not in today' : t.status === 'Cancelled' ? 'Cancelled' : t.done ? '✓ Done' : x.at !== null ? this.fmt(x.at) : t.place;
+            const near = (by) => { const o = all[k + by]; return x.at === null && o && o.at === null ? o : null; };
+            const up = near(-1), down = near(1);
             return { title: t ? t.title : p.title, meta: this.dur(t ? t.mins : p.mins) + ' · ' + where,
-              up: () => this.moveStep(n, i, -1), down: () => this.moveStep(n, i, 1),
-              remove: () => { if (t && !t.done) this.setState({ tasks: s.tasks.filter((x) => x.id !== t.id) }); this.setIntent(n.name, { steps: n.steps.filter((x, j) => j !== i) }); } };
+              open: () => { if (t) return this.openSheet('edit', t); this.setState({ sheet: 'relink', toast: '', draft: { title: p.title, mins: p.mins, imp: p.imp || 'Should', place: 'Today', when: 'Anytime', kind: 'Flexible', start: '09:00', end: '10:00', before: '', at: '', done: false, link: { name: n.name, i } } }); },
+              noUp: !up, noDown: !down, upFade: up ? '1' : '.25', downFade: down ? '1' : '.25',
+              up: () => this.moveStep(n, i, up.i), down: () => this.moveStep(n, i, down.i),
+              remove: () => { if (t && !t.done) this.setState({ tasks: s.tasks.filter((y) => y.id !== t.id) }); this.setIntent(n.name, { steps: n.steps.filter((y, j) => j !== i) }); } };
           })
         };
       }),
@@ -885,13 +943,14 @@ class Component extends DCLogic {
       ...this.detailVals(),
       showReset: isReview && s.reviewSeg === 'Reflect', note: s.note, setNote: val('note'), rest: s.rest, setRest: val('rest'),
       clearFixed: s.clearFixed, toggleClear: () => this.setState({ clearFixed: !s.clearFixed }),
-      saveLabel: s.rest === 'backlog' ? 'Move ' + unfinished + ' to backlog & save' : 'Save review',
+      saveLabel: s.rest === 'backlog' ? 'Move ' + openToday.filter((t) => t.kind !== 'Fixed' || t.auto).length + ' to backlog & save' : 'Save review',
       saveReview: () => {
         const tasks = s.tasks.map((t) => {
           if (t.place !== 'Today' || t.done) return t;
-          if (t.kind === 'Fixed') return s.clearFixed ? Object.assign({}, t, { place: 'Saved' }) : t;
+          if (t.status === 'Cancelled') return Object.assign({}, t, { place: 'Saved' });
+          if (t.kind === 'Fixed' && !t.auto) return s.clearFixed ? Object.assign({}, t, { place: 'Saved' }) : t;
           if (s.rest === 'keep') return t;
-          return Object.assign({}, t, { place: s.rest === 'backlog' ? 'Backlog' : 'Saved', at: '' });
+          return Object.assign({}, t, t.auto ? this.unslot() : {}, { place: s.rest === 'backlog' ? 'Backlog' : 'Saved' });
         });
         const label = s.rest === 'backlog' ? 'Moved to backlog' : s.rest === 'keep' ? 'Kept in plan' : 'Removed from plan';
         const brief = (t) => ({ title: t.title, mins: t.mins, imp: t.imp });
@@ -910,7 +969,8 @@ class Component extends DCLogic {
       exportData: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(this.state)], { type: 'application/json' })); a.download = 'dayflow-backup.json'; a.click(); this.setState({ exported: true }); this.say('Backup downloaded.'); },
       importData: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => i.files[0].text().then((x) => { const d = JSON.parse(x); if (!Array.isArray(d.tasks)) throw 0; this.setState(this.fix(Object.assign({}, this.state, d, { tab: 'today', sheet: null, toast: '' }))); }).catch(() => this.say('That is not a dayflow backup.')); i.click(); },
       hasToast: !!s.toast, toast: s.toast, canUndo: !!s.backup, undo: () => this.setState({ tasks: s.backup, toast: '', backup: null }), closeToast: () => this.say(''),
-      sheetOn: !!s.sheet, sheetTitle: s.sheet === 'edit' ? 'Edit action' : s.sheet === 'step' ? 'Add a step' : 'New action', sheetSave: s.sheet === 'edit' ? 'Save changes' : 'Add action',
+      sheetOn: !!s.sheet, sheetTitle: s.sheet === 'edit' || s.sheet === 'relink' ? 'Edit action' : s.sheet === 'step' ? 'Add a step' : 'New action', sheetSave: s.sheet === 'edit' || s.sheet === 'relink' ? 'Save changes' : 'Add action',
+      onTimeline: s.sheet === 'edit' && d.kind === 'Fixed' && d.place === 'Today', unschedule: () => this.unschedule(d),
       isEdit: s.sheet === 'edit', isFixed: d.kind === 'Fixed', isFlex: d.kind === 'Flexible', fields,
       dTitle: d.title || '', dStart: d.start || '', dEnd: d.end || '', dBefore: d.before || '',
       setTitle: (e) => this.edit('title', e.target.value), setStart: (e) => this.edit('start', e.target.value), setEnd: (e) => this.edit('end', e.target.value), setBefore: (e) => this.edit('before', e.target.value),
