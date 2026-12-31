@@ -24,8 +24,12 @@ label>.f{display:block;margin-top:8px}
 button,.f{transition:transform .15s ease-out,background-color .15s ease-out}
 button:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){button,.f{transition:none}}
-.g{min-height:44px;white-space:nowrap;border:1px solid rgba(251,250,247,.2);border-radius:999px;background:rgba(251,250,247,.06);color:#FBFAF7;font-size:13px;font-weight:600;padding:0 4px}
-button.g{color:#FBFAF7}
+.o{min-height:52px;border:1px solid rgba(251,250,247,.28);border-radius:999px;background:transparent;font-size:15px;font-weight:600;padding:0 20px}
+button.o{color:#FBFAF7}
+.trio{display:flex;border-top:1px solid rgba(251,250,247,.14);margin-top:8px;padding-top:10px}
+.a{flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;font-size:12px;font-weight:500;white-space:nowrap;padding:0}
+button.a{color:#E4E0D8}
+.a+.a{border-left:1px solid rgba(251,250,247,.14)}
 .x{flex:none;width:40px;height:40px;border:0;border-radius:999px;background:#FBFAF7;font-size:18px;line-height:1;padding:0;box-shadow:0 1px 3px rgba(47,46,43,.1)}
 .h{margin:0;font-size:16px;font-weight:600}
 </style></head><body><div id="app"></div><template id="tpl">
@@ -53,12 +57,28 @@ button.g{color:#FBFAF7}
           <div class="m" style="font-variant-numeric: tabular-nums">{{ progress }}</div>
         </div>
         <div style="border-radius: 28px; padding: 28px 24px 16px; display: flex; flex-direction: column; gap: 8px; background: #2F2E2B; color: #FBFAF7; box-shadow: 0 20px 40px rgba(47,46,43,.18)">
-          <div class="e" style="color: #C9C5BD">A good next step</div>
+          <div class="e" style="color: #C9C5BD">{{ heroLabel }}</div>
           <div style="font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.025em">{{ heroTitle }}</div>
-          <div style="font-size: 13px; color: #C9C5BD; margin-bottom: 16px">{{ heroMeta }}</div>
-          <sc-if value="{{ hasHero }}" hint-placeholder-val="{{ true }}">
-            <button class="p" onClick="{{ completeHero }}" style="background: #FBFAF7; color: #2F2E2B">Mark as complete</button>
-            <div style="display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; margin-bottom: 8px"><sc-if value="{{ heroCanSchedule }}"><button class="g" onClick="{{ scheduleHero }}">Schedule</button></sc-if><button class="g" onClick="{{ adjustHero }}">Adjust</button><button class="g" onClick="{{ skip }}">Skip for now</button></div>
+          <sc-if value="{{ isIdle }}">
+            <div style="font-size: 13px; color: #C9C5BD; margin-bottom: 16px">{{ heroMeta }}</div>
+            <sc-if value="{{ hasHero }}">
+              <button class="p" onClick="{{ start }}" style="background: #FBFAF7; color: #2F2E2B">Start working</button>
+              <button class="o" onClick="{{ completeHero }}">Mark as complete</button>
+              <div class="trio">
+                <sc-if value="{{ heroCanSchedule }}"><button class="a" onClick="{{ scheduleHero }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v15H4zM4 10h16M9 3v4M15 3v4"></path></svg>Schedule</button></sc-if>
+                <button class="a" onClick="{{ adjustHero }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"></path></svg>Adjust</button>
+                <button class="a" onClick="{{ skip }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7zM19 5v14"></path></svg>Skip for now</button>
+              </div>
+            </sc-if>
+          </sc-if>
+          <sc-if value="{{ isTiming }}">
+            <div role="timer" style="font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; text-align: center; font-variant-numeric: tabular-nums; margin-top: 20px">{{ timeText }}</div>
+            <div style="height: 4px; border-radius: 999px; background: rgba(251,250,247,.16); overflow: hidden; margin: 14px 0 20px"><div style="height: 4px; width: {{ timePct }}; background: #FBFAF7"></div></div>
+            <div style="display: grid; grid-template-columns: {{ timerCols }}; gap: 8px">
+              <sc-if value="{{ canPause }}"><button class="p" onClick="{{ pause }}" style="background: #FBFAF7; color: #2F2E2B">{{ pauseLabel }}</button></sc-if>
+              <button class="o" onClick="{{ add5 }}">+5 min</button>
+            </div>
+            <button class="t" onClick="{{ stop }}" style="color: #C9C5BD">Stop</button>
           </sc-if>
         </div>
       </sc-if>
@@ -607,7 +627,7 @@ class Component extends DCLogic {
     this.state = {
       tab: 'today', planSeg: 'Schedule', reviewSeg: 'Reflect', nextId: 10,
       tasks: [],
-      open: { 'Unscheduled actions': true }, sheet: null, draft: null, toast: '', backup: null, 
+      open: { 'Unscheduled actions': true }, timer: null, sheet: null, draft: null, toast: '', backup: null, 
       goal: '', context: '', openIntent: '', skipped: [], routineDraft: null, detail: '',
       intents: [], routines: [],
       note: '', rest: 'backlog', clearFixed: false, query: '',
@@ -627,8 +647,23 @@ class Component extends DCLogic {
   componentDidMount() {
     this.newDay();
     this.tick = setInterval(() => this.newDay(), 60000);
+    this.clock = setInterval(() => { if (this.state.timer && this.state.timer.endAt) this.forceUpdate(); }, 250);
+    this.wake = () => this.forceUpdate();
+    document.addEventListener('visibilitychange', this.wake);
   }
-  componentWillUnmount() { clearInterval(this.tick); }
+  componentWillUnmount() { clearInterval(this.tick); clearInterval(this.clock); document.removeEventListener('visibilitychange', this.wake); }
+  timeLeft(t) { return t.endAt ? Math.max(0, t.endAt - Date.now()) : t.left; }
+  startTimer(task) { const ms = task.mins * 60000; this.setState({ toast: '', timer: { id: task.id, total: ms, left: ms, endAt: Date.now() + ms } }); }
+  pauseTimer() { const t = this.state.timer; this.setState({ timer: Object.assign({}, t, t.endAt ? { left: this.timeLeft(t), endAt: null } : { endAt: Date.now() + t.left }) }); }
+  addTime() { const t = this.state.timer, left = this.timeLeft(t) + 300000; this.setState({ timer: Object.assign({}, t, { total: t.total + 300000, left, endAt: t.endAt ? Date.now() + left : null }) }); }
+  clockText(ms) { const x = Math.ceil(ms / 1000), h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, pad = (n) => String(n).padStart(2, '0'); return (h ? h + ':' + pad(m) : m) + ':' + pad(x % 60); }
+  timerVals(hero, timing) {
+    if (!timing) return { isIdle: true, isTiming: false, heroLabel: 'A good next step', start: () => this.startTimer(hero) };
+    const t = this.state.timer, left = this.timeLeft(t), up = left === 0;
+    return { isIdle: false, isTiming: true, heroLabel: up ? "Time's up" : t.endAt ? 'Working on' : 'Paused',
+      timeText: this.clockText(left), timePct: (100 - left / t.total * 100) + '%', canPause: !up, pauseLabel: t.endAt ? 'Pause' : 'Resume',
+      timerCols: up ? '1fr' : '1fr 1fr', pause: () => this.pauseTimer(), add5: () => this.addTime(), stop: () => this.setState({ timer: null }) };
+  }
   fix(s) {
     const step = (t) => ({ title: t.title, mins: t.mins, imp: t.imp, taskId: t.id });
     const intents = (s.intents || []).map((n) => typeof n !== 'string' ? n : { name: n, steps: n === s.intent ? (s.stepIds || []).map((id) => s.tasks.find((t) => t.id === id)).filter(Boolean).map(step) : [] });
@@ -847,7 +882,8 @@ class Component extends DCLogic {
     const openToday = today.filter((t) => !t.done && t.status !== 'Cancelled');
     const rank = (t) => [s.skipped.indexOf(t.id), t.kind === 'Fixed' ? 0 : 1, t.kind === 'Fixed' ? this.toMin(t.start) : 0];
     const queue = openToday.slice().sort((x, y) => { const a = rank(x), b = rank(y); return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
-    const hero = queue[0];
+    const working = s.timer && queue.find((t) => t.id === s.timer.id);
+    const hero = working || queue[0];
     const flex = queue.filter((t) => t.kind !== 'Fixed');
     const doneList = today.filter((t) => t.done);
     const counted = today.filter((t) => t.status !== 'Cancelled');
@@ -861,7 +897,7 @@ class Component extends DCLogic {
         check: () => { if (t.done) this.patch(t.id, { done: false, status: 'Scheduled' }); else this.complete(t); },
         edit: () => this.openSheet('edit', t), remove: () => this.unschedule(t) };
     }).sort((x, y) => x.at - y.at);
-    const loose = flex.filter((t) => !isToday || t !== hero);
+    const loose = flex;
     const unscheduled = () => {
       const g = this.group('Unscheduled actions', loose);
       g.rows = g.open ? loose.map((t) => this.row(t, true)) : [];
@@ -897,6 +933,7 @@ class Component extends DCLogic {
       hasSegs: isPlan || isReview,
       segs: (isPlan ? ['Schedule', 'Backlog', 'Routines'] : ['Reflect', 'History']).map((label) => { const key = isPlan ? 'planSeg' : 'reviewSeg'; const on = s[key] === label; return { label, on, bg: on ? '#FBFAF7' : 'transparent', pick: () => this.setState({ [key]: label }) }; }),
       progress: doneList.length + ' of ' + counted.length + ' done', pct: (counted.length ? doneList.length / counted.length * 100 : 0) + '%',
+      ...this.timerVals(hero, !!working),
       hasHero: !!hero, heroTitle: hero ? hero.title : 'All done for today.', heroMeta: hero ? this.dur(hero.mins) + ' · ' + hero.imp + ' do' + (hero.kind === 'Fixed' ? ' · ' + (hero.status || 'Scheduled') + ' ' + this.fmt(this.toMin(hero.start)) : '') : 'Rest, or pick something from your backlog.',
       heroCanSchedule: !!hero && hero.kind !== 'Fixed', scheduleHero: () => this.schedule(hero),
       completeHero: () => { const before = s.tasks; this.patch(hero.id, { done: true }); this.say('Nice. One step done.', before); },
@@ -985,7 +1022,7 @@ class Component extends DCLogic {
 const KEY='dayflow-app',SKIP=['tab','sheet','draft','toast','backup','focus','swipe','routineDraft','detail'];
 class Saved extends Component{
  constructor(p){super(p);try{Object.assign(this.state,JSON.parse(localStorage.getItem(KEY)||'{}'));this.state=this.fix(this.state)}catch(e){}}
- componentDidUpdate(){try{const s={...this.state};SKIP.forEach(k=>delete s[k]);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+ componentDidUpdate(){const t=this.state.timer;if(t&&!this.state.tasks.some(x=>x.id===t.id&&x.place==='Today'&&!x.done&&x.status!=='Cancelled'))return this.setState({timer:null});try{const s={...this.state};SKIP.forEach(k=>delete s[k]);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
