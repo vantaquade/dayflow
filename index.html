@@ -247,6 +247,25 @@ button.a{color:#E4E0D8}
     </div>
   </sc-if>
 
+  <sc-if value="{{ picking }}">
+    <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(47,46,43,.4)">
+      <div role="dialog" aria-label="Choose steps" style="max-height: 92%; display: flex; flex-direction: column; background: #FBFAF7; border-radius: 28px 28px 0 0">
+        <div aria-hidden="true" style="flex: none; width: 36px; height: 4px; margin: 10px auto 0; border-radius: 999px; background: #DDD9D1"></div>
+        <div style="flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 16px 16px 4px 24px"><div style="min-width: 0"><div style="font-size: 20px; font-weight: 700">{{ pName }}</div><div class="m">Choose what to add today</div></div><button class="s" onClick="{{ pClose }}" aria-label="Close" style="flex: none; width: 48px; padding: 0">×</button></div>
+        <div style="flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 16px 0 24px"><div class="m">{{ pCount }}</div><button class="t" onClick="{{ pToggleAll }}" style="font-size: 12px">{{ pLink }}</button></div>
+        <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px">
+          <sc-for list="{{ pSteps }}" as="p">
+            <button role="checkbox" aria-checked="{{ p.on }}" onClick="{{ p.toggle }}" style="width: 100%; min-height: 60px; display: flex; align-items: center; gap: 14px; border: 0; border-top: 1px solid #ECE9E2; background: transparent; text-align: left; padding: 8px 0">
+              <span aria-hidden="true" style="flex: none; box-sizing: border-box; width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid {{ p.ring }}; background: {{ p.fill }}; color: #FBFAF7; font-size: 14px; line-height: 21px; text-align: center">{{ p.mark }}</span>
+              <span style="min-width: 0"><span style="display: block; font-size: 15px; font-weight: 500; color: {{ p.color }}">{{ p.title }}</span><span class="m" style="display: block">{{ p.meta }}</span></span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="flex: none; display: flex; flex-direction: column; padding: 12px 24px 20px; border-top: 1px solid #ECE9E2"><button class="p" onClick="{{ pAdd }}" disabled="{{ pNone }}" style="opacity: {{ pFade }}">{{ pSave }}</button></div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ viewing }}">
     <div style="position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(47,46,43,.4)">
       <div role="dialog" aria-label="Review details" style="max-height: 92%; display: flex; flex-direction: column; background: #FBFAF7; border-radius: 28px 28px 0 0">
@@ -627,7 +646,7 @@ class Component extends DCLogic {
     this.state = {
       tab: 'today', planSeg: 'Schedule', reviewSeg: 'Reflect', nextId: 10,
       tasks: [],
-      open: { 'Unscheduled actions': true }, timer: null, sheet: null, draft: null, toast: '', backup: null, 
+      open: { 'Unscheduled actions': true }, timer: null, pick: null, sheet: null, draft: null, toast: '', backup: null, 
       goal: '', context: '', openIntent: '', skipped: [], routineDraft: null, detail: '',
       intents: [], routines: [],
       note: '', rest: 'backlog', clearFixed: false, query: '',
@@ -696,9 +715,26 @@ class Component extends DCLogic {
       return { p, i, t, at };
     }).sort((a, b) => (a.at === null ? 1e4 : a.at) - (b.at === null ? 1e4 : b.at) || a.i - b.i);
   }
-  addRoutine(r) {
+  pickVals() {
+    const s = this.state, p = s.pick, r = p && s.routines[p.i];
+    if (!r) return { picking: false };
+    const chosen = r.steps.filter((x, j) => !p.off[j]), n = chosen.length, all = n === r.steps.length;
+    const set = (off) => this.setState({ pick: { i: p.i, off } });
+    return {
+      picking: true, pName: r.name, pCount: n + ' of ' + r.steps.length + ' selected', pLink: all ? 'Clear all' : 'Select all',
+      pToggleAll: () => set(all ? Object.fromEntries(r.steps.map((x, j) => [j, true])) : {}),
+      pSteps: r.steps.map((x, j) => { const on = !p.off[j]; const have = s.tasks.some((t) => t.title === x.title && t.place === 'Today' && !t.done);
+        return { title: x.title, meta: this.dur(x.mins) + (have ? ' · Already in today' : ''), on, mark: on ? '✓' : '',
+          fill: on ? '#2F2E2B' : 'transparent', ring: on ? '#2F2E2B' : '#85817A', color: on ? '#2F2E2B' : '#66625C',
+          toggle: () => set(Object.assign({}, p.off, { [j]: on })) }; }),
+      pNone: !n, pFade: n ? '1' : '.35', pSave: n ? 'Add ' + n + (n === 1 ? ' step' : ' steps') : 'Select a step',
+      pClose: () => this.setState({ pick: null }),
+      pAdd: () => { this.setState({ pick: null }); this.addRoutine(r, chosen); }
+    };
+  }
+  addRoutine(r, chosen) {
     const s = this.state, old = s.intents.find((n) => n.name === r.name);
-    const src = r.steps.length ? r.steps : old ? old.steps : [];
+    const src = chosen || (r.steps.length ? r.steps : old ? old.steps : []);
     let id = s.nextId;
     const tasks = s.tasks.slice();
     const make = (p) => {
@@ -945,7 +981,7 @@ class Component extends DCLogic {
       groups,
       showRoutines: isPlan && s.planSeg === 'Routines',
       routines: s.routines.map((r, i) => ({ name: r.name, kind: r.steps.length ? r.steps.length + (r.steps.length > 1 ? ' steps' : ' step') : 'No steps yet · adds one action',
-        add: () => this.addRoutine(r), remove: () => this.setState({ routines: s.routines.filter((x, j) => j !== i) }),
+        add: () => r.steps.length ? this.setState({ toast: '', pick: { i, off: {} } }) : this.addRoutine(r), remove: () => this.setState({ routines: s.routines.filter((x, j) => j !== i) }),
         edit: () => this.setState({ toast: '', routineDraft: { i, v: r.v, name: r.name, steps: this.plain(r.steps) } }) })),
       goal: s.goal, context: s.context, setGoal: val('goal'), setContext: val('context'),
       breakDown: () => { const g = s.goal.trim(); if (!g) return this.say('Write what you want to accomplish.'); const old = s.intents.find((n) => n.name === g); this.setState({ openIntent: g, goal: '', context: '', intents: [old || { name: g, steps: [] }].concat(s.intents.filter((n) => n.name !== g)), toast: '' }); },
@@ -977,6 +1013,7 @@ class Component extends DCLogic {
         };
       }),
       ...this.routineVals(),
+      ...this.pickVals(),
       ...this.detailVals(),
       showReset: isReview && s.reviewSeg === 'Reflect', note: s.note, setNote: val('note'), rest: s.rest, setRest: val('rest'),
       clearFixed: s.clearFixed, toggleClear: () => this.setState({ clearFixed: !s.clearFixed }),
@@ -1019,7 +1056,7 @@ class Component extends DCLogic {
   }
 }
 
-const KEY='dayflow-app',SKIP=['tab','sheet','draft','toast','backup','focus','swipe','routineDraft','detail'];
+const KEY='dayflow-app',SKIP=['tab','sheet','draft','toast','backup','focus','swipe','routineDraft','detail','pick'];
 class Saved extends Component{
  constructor(p){super(p);try{Object.assign(this.state,JSON.parse(localStorage.getItem(KEY)||'{}'));this.state=this.fix(this.state)}catch(e){}}
  componentDidUpdate(){const t=this.state.timer;if(t&&!this.state.tasks.some(x=>x.id===t.id&&x.place==='Today'&&!x.done&&x.status!=='Cancelled'))return this.setState({timer:null});try{const s={...this.state};SKIP.forEach(k=>delete s[k]);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
